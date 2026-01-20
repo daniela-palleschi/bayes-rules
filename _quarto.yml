@@ -1,0 +1,62 @@
+project:
+  type: book
+
+book:
+  title: "Bayes Rules!"
+  author: "Notes by Daniela Palleschi"
+  date: "1/7/2026"
+  chapters:
+    - index.qmd
+    - intro.qmd
+    - part: "Bayesian Regression & Classification"
+      chapters:
+        - ch9.qmd
+    - summary.qmd
+    - references.qmd
+  navbar:
+    right:
+      - icon: home
+        href: https://daniela-palleschi.github.io/
+        text: Dr. D. Palleschi
+      - icon: github
+        href: https://github.com/daniela-palleschi
+        aria-label: Source Code
+
+
+bibliography: references.bib
+csl: apa.csl
+# to add chapter references: https://github.com/pandoc-ext/section-bibliographies
+# filters:
+#   - section-bibliographies
+reference-section-title: References
+citeproc: false
+
+
+format:
+  html:
+    toc: true
+    number-sections: true
+    include-after-body: custom.html
+    include-in-header: mathjax.html
+    code-tools: true
+    code-overflow: wrap
+    page-layout: full
+    embed-resources: false
+    theme:
+      light: flatly
+      dark: darkly
+  pdf:
+    documentclass: scrreport
+    toc: true
+    toc-depth: 2
+execute:
+  eval: true
+  echo: true
+  message: false
+  error: false
+  warning: false
+  fig-align: "center"
+  fig-asp: .618
+
+
+

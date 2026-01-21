@@ -4,7 +4,7 @@
     "href": "ch9.html",
     "title": "Simple Normal Regression",
     "section": "",
-    "text": "Set-up\nLink: https://www.bayesrulesbook.com/chapter-9\nIn this chapter we are looking at the relationship between bike ridership (in a bike-sharing company; Y) and temperature in degrees Fahrenheit, unfortunately (X). The informal hypothesis is that as temperature increases, so does ridership.\n# Load packages\nlibrary(bayesrules)\nlibrary(tidyverse)\nlibrary(rstan)\nlibrary(rstanarm)\nlibrary(bayesplot)\nlibrary(tidybayes)\nlibrary(janitor)\nlibrary(broom.mixed)\n# my packages\n# install.packages(\"pacman\")\n\npacman::p_load(\n  here\n)\nplot_normal(mean = 5000, sd = 1000) + \n  labs(x = \"beta_0c\", y = \"pdf\")\n\n\n\n\n\n\n\nplot_normal(mean = 100, sd = 40) + \n  labs(x = \"beta_1\", y = \"pdf\")\n\n\n\n\n\n\n\nplot_gamma(shape = 1, rate = 0.0008) + \n  labs(x = \"sigma\", y = \"pdf\")",
+    "text": "Set-up\n# Load packages\nlibrary(bayesrules)\nlibrary(tidyverse)\nlibrary(rstan)\nlibrary(rstanarm)\nlibrary(bayesplot)\nlibrary(tidybayes)\nlibrary(janitor)\nlibrary(broom.mixed)\n# my packages\n# install.packages(\"pacman\")\n\npacman::p_load(\n  here,\n  patchwork\n)\n\n\nThe downloaded binary packages are in\n    /var/folders/8t/0b_1vlv96092bny5zxs9sbs80000gp/T//Rtmpk8yDKN/downloaded_packages\nplot_normal(mean = 5000, sd = 1000) + \n  labs(x = \"beta_0c\", y = \"pdf\")\n\n\n\n\n\n\n\nplot_normal(mean = 100, sd = 40) + \n  labs(x = \"beta_1\", y = \"pdf\")\n\n\n\n\n\n\n\nplot_gamma(shape = 1, rate = 0.0008) + \n  labs(x = \"sigma\", y = \"pdf\")",
     "crumbs": [
       "Bayesian Regression & Classification",
       "<span class='chapter-number'>2</span>  <span class='chapter-title'>Simple Normal Regression</span>"

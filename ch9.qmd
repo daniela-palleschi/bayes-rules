@@ -37,7 +37,8 @@ library(broom.mixed)
 # install.packages("pacman")
 
 pacman::p_load(
-  here
+  here,
+  patchwork
 )
 ```
 

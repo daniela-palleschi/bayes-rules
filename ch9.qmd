@@ -272,7 +272,7 @@ I will choose weakly informative priors, as I don't really have strong prior bel
 
 Repeat the above exercise for the following scenario. A researcher wishes to predict tomorrow’s high temperature by today’s high temperature.
 
-:::{.callout-tip collapse="true"}
+:::{.callout-caution collapse="true"}
 #### Our answers
 a.
 b.
@@ -296,7 +296,7 @@ MCMC provides the exact posterior model of our regression parameters
  .
 MCMC allows us to avoid complicated mathematical derivations.
 
-:::{.callout-tip collapse="true"}
+:::{.callout-caution collapse="true"}
 #### Our answers
 a.
 b.
@@ -378,34 +378,145 @@ i
 
 ### Exercise 9.9 (How humid is too humid: model building) 
 
-Throughout this chapter, we explored how bike ridership fluctuates with temperature. But what about humidity? In the next exercises, you will explore the Normal regression model of rides ( 
-Y
- ) by humidity ( 
-X
- ) using the bikes dataset. Based on past bikeshare analyses, suppose we have the following prior understanding of this relationship:
-On an average humidity day, there are typically around 5000 riders, though this average could be somewhere between 1000 and 9000.
+Throughout this chapter, we explored how bike ridership fluctuates with temperature. But what about humidity? In the next exercises, you will explore the Normal regression model of rides ($Y$) by humidity ($X$) using the bikes dataset. Based on past bikeshare analyses, suppose we have the following prior understanding of this relationship:
 
-Ridership tends to decrease as humidity increases. Specifically, for every one percentage point increase in humidity level, ridership tends to decrease by 10 rides, though this average decrease could be anywhere between 0 and 20.
+- On an average humidity day, there are typically around 5000 riders, though this average could be somewhere between 1000 and 9000.
 
-Ridership is only weakly related to humidity. At any given humidity, ridership will tend to vary with a large standard deviation of 2000 rides.
+- Ridership tends to decrease as humidity increases. Specifically, for every one percentage point increase in humidity level, ridership tends to decrease by 10 rides, though this average decrease could be anywhere between 0 and 20.
 
-Tune the Normal regression model (9.6) to match our prior understanding. Use careful notation to write out the complete Bayesian structure of this model.
-To explore our combined prior understanding of the model parameters, simulate the Normal regression prior model with 5 chains run for 8000 iterations each. HINT: You can use the same stan_glm() syntax that you would use to simulate the posterior, but include prior_PD = TRUE.
-Plot 100 prior plausible model lines ( 
-β
-0
-+
-β
-1
-X
- ) and 4 datasets simulated under the priors.
-Describe our overall prior understanding of the relationship between ridership and humidity.
+- Ridership is only weakly related to humidity. At any given humidity, ridership will tend to vary with a large standard deviation of 2000 rides.
+
+a) Tune the Normal regression model (9.6; below) to match our prior understanding. Use careful notation to write out the complete Bayesian structure of this model.
+
+\begin{equation}
+\begin{array}{lcrl} 
+\text{data:} & \hspace{.05in} &  Y_i | \beta_0, \beta_1, \sigma & \stackrel{ind}{\sim} N\left(\mu_i, \sigma^2\right) \;\; \text{ with } \;\; \mu_i = \beta_0 + \beta_1X_i \\
+\text{priors:} & & \beta_0  &  \sim N\left(m_0, s_0^2 \right)  \\
+                     & & \beta_1  & \sim N\left(m_1, s_1^2 \right) \\
+                     & & \sigma & \sim \text{Exp}(l)  .\\
+\end{array}
+\tag{9.6}
+\end{equation}
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+To summarise:
+
+- $\beta_0c$: average ridership 5000, ranging from 1000-9000 (+/-4000, making our sd 2000)
+- $\beta_1$: negative relationship between ridership and humidity: 10 fewer rides per 1\% increase in humidity, but with a range from 0-20 (+/-10, sd of 5)
+- $\sigma$: weak relationship: large standard deviation of 2000 rides ($E(\sigma) = 1/l = 2000 = l = 1/2000 = Exp(0.0005)$)
+
+Plugging that into the model:
+
+\begin{equation}
+\begin{split}
+Y_i | \beta_0, \beta_1, \sigma & \stackrel{ind}{\sim} N\left(\mu_i, \sigma^2\right) \;\; \text{ with } \;\; \mu_i = \beta_0 + \beta_1X_i \\
+\beta_{0c}  & \sim N\left(5000, 2000^2 \right)  \\
+\beta_1  & \sim N\left(-10, 5^2 \right) \\
+\sigma   & \sim \text{Exp}(0.0005)  .\\
+\end{split}
+\end{equation}
+
+The independent priors are visualised below.
+
+```{r}
+#| label: fig-priors
+#| fig-asp: .3
+#| fig-cap: Prior models for the parameters in the regression analysis of the effect of humidity on bike ridership
+library(bayesrules)
+library(ggplot2)
+library(patchwork)
+plot_normal(mean = 5000, sd = 200) + 
+  labs(x = "\beta_0c", y = "pdf") +
+plot_normal(mean = -10, sd = 5) + 
+  labs(x = "beta_1", y = "pdf") +
+plot_gamma(shape = 1, rate = 0.0005) + 
+  labs(x = "sigma", y = "pdf")
+```
+
+
+
+:::
+
+b) To explore our combined prior understanding of the model parameters, simulate the Normal regression prior model with 5 chains run for 8000 iterations each. HINT: You can use the same `stan_glm()` syntax that you would use to simulate the posterior, but include `prior_PD = TRUE`.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+```{r}
+#| eval: false
+sglm_humidity <- stan_glm(
+  rides ~ humidity,
+  data = bikes,
+  family = gaussian,
+  prior_intercept = normal(5000, 2000),
+  prior = normal(10, 5), 
+  prior_aux = exponential(0.0005),
+  prior_PD = TRUE, # we want 
+  chains = 5,
+  iter = 8000,
+  seed = 84735
+)
+```
+
+```{r}
+#| eval: false
+#| echo: false
+saveRDS(sglm_humidity, file = here::here("models","ch9","sglm_humidity.rds"))
+```
+
+
+```{r}
+#| eval: true
+#| echo: false
+sglm_humidity <- readRDS(here::here("models","ch9","sglm_humidity.rds"))
+```
+
+:::
+
+c) Plot 100 prior plausible model lines ($\beta_0 + \beta_1X$) and 4 datasets simulated under the priors.
+
+:::{.callout-caution collapse="true"}
+#### Our answer
+
+```{r}
+library(tidybayes)
+library(tidyverse)
+# 100 simulated model lines
+bikes %>%
+  add_fitted_draws(sglm_humidity, n = 100) %>%
+  ggplot(aes(x = humidity, y = rides)) +
+    geom_line(aes(y = .value, group = .draw), alpha = 0.15) + 
+    geom_point(data = bikes, size = 0.05)+
+  # Simulate four sets of data
+bikes %>%
+  add_predicted_draws(sglm_humidity, n = 4) %>%
+  ggplot(aes(x = humidity, y = rides)) +
+    geom_point(aes(y = .prediction, group = .draw), size = 0.2) + 
+    facet_wrap(~ .draw)
+```
+
+:::
+ 
+d) Describe our overall prior understanding of the relationship between ridership and humidity.
+
+:::{.callout-caution collapse="true"}
+#### Our answer
+:::
 
 
 ### Exercise 9.10 (How humid is too humid: data) 
 With the priors in place, let’s examine the data.
 Plot and discuss the observed relationship between ridership and humidity in the bikes data.
+
 Does simple Normal regression seem to be a reasonable approach to modeling this relationship? Explain.
+
+
+
+:::{.callout-caution collapse="true"}
+#### Our answer
+:::
 
 ### Exercise 9.11 (How humid is too humid: posterior simulation) 
 

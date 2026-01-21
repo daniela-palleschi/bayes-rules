@@ -2,6 +2,8 @@
 title: "Simple Normal Regression"
 editor: source
 number-sections: false
+editor_options: 
+  chunk_output_type: console
 ---
 
 Link: [https://www.bayesrulesbook.com/chapter-9](https://www.bayesrulesbook.com/chapter-9)
@@ -451,9 +453,9 @@ sglm_humidity <- stan_glm(
   data = bikes,
   family = gaussian,
   prior_intercept = normal(5000, 2000),
-  prior = normal(10, 5), 
+  prior = normal(-10, 5), 
   prior_aux = exponential(0.0005),
-  prior_PD = TRUE, # we want 
+  prior_PD = TRUE, # we want prior models
   chains = 5,
   iter = 8000,
   seed = 84735
@@ -477,32 +479,55 @@ sglm_humidity <- readRDS(here::here("models","ch9","sglm_humidity.rds"))
 
 c) Plot 100 prior plausible model lines ($\beta_0 + \beta_1X$) and 4 datasets simulated under the priors.
 
-:::{.callout-caution collapse="true"}
+:::{.callout-tip collapse="true"}
 #### Our answer
 
 ```{r}
+#| label: fig-prior_model_lines
+#| fig-asp: .5
+#| fig-cap: Given our priors, 100 prior plausible model lines given (A) and 4 simulated datasets (B). Green lines indicate positive slopes, red lines indicate negative slopes (A).
 library(tidybayes)
 library(tidyverse)
 # 100 simulated model lines
+(
 bikes %>%
   add_fitted_draws(sglm_humidity, n = 100) %>%
+  group_by(.draw) %>%
+  mutate(
+    slope = coef(lm(.value ~ humidity))[2],
+    slope_sign = if_else(slope > 0, "positive", "negative")
+  ) %>%
   ggplot(aes(x = humidity, y = rides)) +
-    geom_line(aes(y = .value, group = .draw), alpha = 0.15) + 
-    geom_point(data = bikes, size = 0.05)+
+    geom_line(
+      aes(y = .value, group = .draw, color = slope_sign),
+      #alpha = 0.15
+    ) +
+    geom_point(data = bikes, size = 0.05) +
+    scale_color_manual(
+      values = c(positive = "darkgreen", negative = "pink")
+    ) +
+    guides(color = "none") +
   # Simulate four sets of data
 bikes %>%
   add_predicted_draws(sglm_humidity, n = 4) %>%
   ggplot(aes(x = humidity, y = rides)) +
     geom_point(aes(y = .prediction, group = .draw), size = 0.2) + 
-    facet_wrap(~ .draw)
+    facet_wrap(~ .draw) +
+  plot_annotation(tag_levels = "A")
+) &  theme_minimal()
 ```
 
 :::
  
 d) Describe our overall prior understanding of the relationship between ridership and humidity.
 
-:::{.callout-caution collapse="true"}
+:::{.callout-tip collapse="true"}
 #### Our answer
+
+- $\beta_0$: some uncertainty, as there's quite some spread and negative values are included
+- $\beta_1$: some uncertainty; tends to be negative, but there are positive/flatter slopes
+- $\sigma$ (the degree to which ridership varies on days of the same humidity): quite some variation, as plot 3 has a random scattering of data points (with negative values included). Figures 1, 2, and 4 seem more in line with what we would expect the data to look like
+
 :::
 
 
@@ -514,8 +539,22 @@ Does simple Normal regression seem to be a reasonable approach to modeling this 
 
 
 
-:::{.callout-caution collapse="true"}
+:::{.callout-tip collapse="true"}
 #### Our answer
+
+@fig-humidity shows a negative relationship with a lot of spread. The obvious issue is the inclusion of negative values in ridership in our priors. 
+
+```{r}
+#| label: fig-humidity
+#| fig-asp: 1
+#| fig-width: 5
+#| fig-cap: Scatterplot of ridership vs humidity on 500 days
+# Load and plot data
+ggplot(bikes, aes(x = humidity, y = rides)) + 
+  geom_point(size = 0.5) + 
+  geom_smooth(method = "lm", se = FALSE)
+```
+
 :::
 
 ### Exercise 9.11 (How humid is too humid: posterior simulation) 

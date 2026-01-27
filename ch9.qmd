@@ -4,6 +4,8 @@ editor: source
 number-sections: false
 editor_options: 
   chunk_output_type: console
+toc-depth: 5
+toc-expand: 3
 ---
 
 Link: [https://www.bayesrulesbook.com/chapter-9](https://www.bayesrulesbook.com/chapter-9)
@@ -376,7 +378,7 @@ Age
 i
  ; dataset name: dogs.
 
-## 9.10.2 Applied exercises
+## Applied exercises
 
 ### Exercise 9.9 (How humid is too humid: model building) 
 
@@ -429,12 +431,13 @@ The independent priors are visualised below.
 library(bayesrules)
 library(ggplot2)
 library(patchwork)
-plot_normal(mean = 5000, sd = 200) + 
+
+plot_normal(mean = 5000, sd = 2000) + 
   labs(x = "\beta_0c", y = "pdf") +
 plot_normal(mean = -10, sd = 5) + 
   labs(x = "beta_1", y = "pdf") +
 plot_gamma(shape = 1, rate = 0.0005) + 
-  labs(x = "sigma", y = "pdf")
+  labs(x = "sigma", y = "pdf") & theme_minimal()
 ```
 
 
@@ -445,6 +448,8 @@ b) To explore our combined prior understanding of the model parameters, simulate
 
 :::{.callout-tip collapse="true"}
 #### Our answer
+
+I'm not using `autoscale = TRUE` since the exercise explicitly states our priors for $\mu$ and $\sigma$, and they don't tell us to do otherwise.
 
 ```{r}
 #| eval: false
@@ -580,12 +585,91 @@ Do we have ample posterior evidence that there’s a negative association betwee
 ### Exercise 9.13 (How humid is too humid: prediction) 
 
 Tomorrow is supposed to be 90% humidity in Washington, D.C. What levels of ridership should we expect?
-Without using the posterior_predict() shortcut function, simulate two posterior models:
-the posterior model for the typical number of riders on 90% humidity days; and
-the posterior predictive model for the number of riders tomorrow.
-Construct, discuss, and compare density plot visualizations for the two separate posterior models in part a.
-Calculate and interpret an 80% posterior prediction interval for the number of riders tomorrow.
-Use posterior_predict() to confirm the results from your posterior predictive model of tomorrow’s ridership.
+
+a. *Without* using the `posterior_predict()` shortcut function, simulate two posterior models:
+
+- the posterior model for the typical number of riders on 90% humidity days; and
+
+- the posterior predictive model for the number of riders tomorrow.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+Posterior model: riders with 90% humidity
+
+- from [Section 9.5.1](https://www.bayesrulesbook.com/chapter-9#chapter-9-prediction). In the output, we have `mu` (approximation of the posterior model for the typical ridership when humidity is 80%; $\mu = \beta_0 + \beta_1 * 90$) and `y_new` (20,000 new values approximating the *posterior predictive model* of ridership for tomorrow, a single day with 80% humidity). 
+```{r}
+# Predict rides for each parameter set in the chain
+set.seed(416)
+
+df_sglm_humidity <- as.data.frame(sglm_humidity)
+
+nrow(df_sglm_humidity)
+head(df_sglm_humidity)
+
+predict_90 <- df_sglm_humidity %>% 
+  mutate(mu = `(Intercept)` + humidity*90,
+         y_new = rnorm(20000, mean = mu, sd = sigma))
+
+head(predict_90)
+```
+:::
+
+
+b. Construct, discuss, and compare density plot visualizations for the two separate posterior models in part a.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+```{r}
+# Plot the posterior model of the typical ridership on 75 degree days
+ggplot(predict_90, aes(x = mu)) + 
+  geom_density() +
+  ylim(0, 0.0002) +
+  xlim(-30000,30000) +
+
+# Plot the posterior predictive model of tomorrow's ridership
+ggplot(predict_90, aes(x = y_new)) + 
+  geom_density() +
+  xlim(-30000,30000) +
+  ylim(0, 0.0002)
+```
+:::
+
+c. Calculate and interpret an 80% posterior prediction interval for the number of riders tomorrow.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+```{r}
+# Construct 80% posterior credible intervals
+predict_90 %>% 
+  summarize(lower_mu = quantile(mu, 0.025),
+            upper_mu = quantile(mu, 0.975),
+            lower_new = quantile(y_new, 0.025),
+            upper_new = quantile(y_new, 0.975))
+```
+:::
+
+d. Use `posterior_predict()` to confirm the results from your posterior predictive model of tomorrow’s ridership.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+The range is pretty close to the prediction for tomorrow.
+
+```{r}
+# Simulate a set of predictions
+set.seed(416)
+post_predict_90 <- 
+  posterior_predict(sglm_humidity, newdata = data.frame(humidity = 90))
+
+# Construct a 95% posterior credible interval
+posterior_interval(post_predict_90, prob = .95)
+
+# Plot the approximate predictive model
+mcmc_dens(post_predict_90) + 
+  xlab("predicted ridership on a 90 humidity day")
+```
+:::
 
 ### Exercise 9.14 (On your own: Part I)
 

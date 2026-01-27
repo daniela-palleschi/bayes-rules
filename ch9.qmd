@@ -189,7 +189,8 @@ $\sigma$ is the standard deviation of the error, i.e., the residuals, i.e., the 
 ### Exercise 9.5 (Bayesian model building: Part I) 
 
 A researcher wants to use a person’s age (in years) to predict their annual orange juice consumption (in gallons, i.e., 3.78541 litres). Here you’ll build up a relevant Bayesian regression model, step by step.
-Identify the $Y$ and $X$ variables in this study.
+
+a. Identify the $Y$ and $X$ variables in this study.
 
 :::{.callout-tip collapse="true"}
 #### Our answer
@@ -199,7 +200,7 @@ $Y$: orange juice consumption (gallons)
 $X$: age
 :::
 
-Use mathematical notation to specify an appropriate structure for the model of data $Y$ (ignoring $X$ for now).
+b. Use mathematical notation to specify an appropriate structure for the model of data $Y$ (ignoring $X$ for now).
 
 :::{.callout-tip collapse="true"}
 #### Our answer
@@ -208,7 +209,7 @@ $Y_i∣μ,σ∼N(μ, σ_2)$
 This is the *Normal data model*, Which states that $Y_i$ (value of $Y$ for person $_i$), given some values for mean ($\mu$) and standard deviation ($\sigma$) is normally distributed with some values for mean ($\mu$) and variance ($sigma^2$).
 :::
 
-Rewrite the structure of the data model to incorporate information about predictor $X$. In doing so, assume there’s a linear relationship between $Y$ and $X$.
+c. Rewrite the structure of the data model to incorporate information about predictor $X$. In doing so, assume there’s a linear relationship between $Y$ and $X$.
 
 :::{.callout-tip collapse="true"}
 #### Our answer
@@ -219,7 +220,7 @@ The value of $Y$ for a given person $i$, given the intercept ($\beta_0$) and slo
 
 :::
 
-Identify all unknown parameters in your model. For each, indicate the values the parameter can take.
+d. Identify all unknown parameters in your model. For each, indicate the values the parameter can take.
 
 :::{.callout-tip collapse="true"}
 #### Our answer
@@ -231,7 +232,7 @@ Our unknown parameters are:
 
 :::
 
-Identify and tune suitable prior models for your parameters. Explain your rationale.
+e. Identify and tune suitable prior models for your parameters. Explain your rationale.
 
 :::{.callout-tip collapse="true"}
 #### Our answer
@@ -287,96 +288,59 @@ d.
 ### Exercise 9.7 (Posterior simulation T/F) 
 
 Mark each statement about posterior regression simulation as True or False.
-MCMC provides the exact posterior model of our regression parameters  
-(
-β
-0
-,
-β
-1
-,
-σ
-)
- .
-MCMC allows us to avoid complicated mathematical derivations.
+
+a. MCMC provides the exact posterior model of our regression parameters ($\beta_0, \beta_1, \sigma$).
+b. MCMC allows us to avoid complicated mathematical derivations.
 
 :::{.callout-caution collapse="true"}
 #### Our answers
 a.
 b.
-c.
-d.
 :::
 
 ### Exercise 9.8 (Posterior simulation) 
 
 For each situation, specify the appropriate stan_glm() syntax for simulating the Normal regression model using 4 chains, each of length 10000. (You won’t actually run any code.)
-X
-  = age;  
-Y
-  = height; dataset name: bunnies
-Clicks
-i
-|
-β
-0
-,
-β
-1
-,
-σ
-∼
-N
-(
-μ
-i
-,
-σ
-2
+
+a. $X$ = `age`; $Y$ = `height`; dataset name: `bunnies`
+b. $\text{Clicks}_i | \beta_0, \beta_1, \sigma \sim N\left(\mu_i, \sigma^2\right) \;\; \text{ with } \;\; \mu_i = \beta_0 + \beta_1\text{Snaps}_i$ dataset name: `songs`
+c. $\text{Happiness}_i | \beta_0, \beta_1, \sigma \sim N\left(\mu_i, \sigma^2\right) \;\; \text{ with } \;\; \mu_i = \beta_0 + \beta_1\text{Age}_i$; dataset name: `dogs`
+
+:::{.callout-tip collapse="true"}
+#### Our answers
+a.
+```{r}
+#| eval: false
+stan_glm(
+  height ~ age,
+  data = bunnies,
+  family = gaussian(),      # normal likelihood
+  chains = 4, iter = 10000
 )
- with 
-μ
-i
-=
-β
-0
-+
-β
-1
-Snaps
-i
- ; dataset name: songs.
-Happiness
-i
-|
-β
-0
-,
-β
-1
-,
-σ
-∼
-N
-(
-μ
-i
-,
-σ
-2
+```
+
+b.
+```{r}
+#| eval: false
+stan_glm(
+  clicks ~ snaps,
+  data = songs,
+  family = gaussian(),      # normal likelihood
+  chains = 4, iter = 10000
 )
- with 
-μ
-i
-=
-β
-0
-+
-β
-1
-Age
-i
- ; dataset name: dogs.
+```
+
+c.
+```{r}
+#| eval: false
+stan_glm(
+  happiness ~ age,
+  data = songs,
+  family = gaussian(),      # normal likelihood
+  chains = 4, iter = 10000
+)
+```
+:::
 
 ## Applied exercises
 
@@ -489,6 +453,7 @@ c) Plot 100 prior plausible model lines ($\beta_0 + \beta_1X$) and 4 datasets si
 
 ```{r}
 #| label: fig-prior_model_lines
+#| code-fold: true
 #| fig-asp: .5
 #| fig-cap: Given our priors, 100 prior plausible model lines given (A) and 4 simulated datasets (B). Green lines indicate positive slopes, red lines indicate negative slopes (A).
 library(tidybayes)
@@ -542,12 +507,10 @@ Plot and discuss the observed relationship between ridership and humidity in the
 
 Does simple Normal regression seem to be a reasonable approach to modeling this relationship? Explain.
 
-
-
 :::{.callout-tip collapse="true"}
 #### Our answer
 
-@fig-humidity shows a negative relationship with a lot of spread. The obvious issue is the inclusion of negative values in ridership in our priors. 
+@fig-humidity shows a negative relationship with a lot of spread. The obvious issue with using a Normal distribution for our intercept is the inclusion of negative values in ridership. 
 
 ```{r}
 #| label: fig-humidity
@@ -565,22 +528,132 @@ ggplot(bikes, aes(x = humidity, y = rides)) +
 ### Exercise 9.11 (How humid is too humid: posterior simulation) 
 
 We can now simulate our posterior model of the relationship between ridership and humidity, a balance between our prior understanding and the data.
-Use stan_glm() to simulate the Normal regression posterior model. Do so with 5 chains run for 8000 iterations each. HINT: You can either do this from scratch or update() your prior simulation from Exercise 9.9 using prior_PD = FALSE.
-Perform and discuss some MCMC diagnostics to determine whether or not we can “trust” these simulation results.
-Plot 100 posterior model lines for the relationship between ridership and humidity. Compare and contrast these to the prior model lines from Exercise 9.9.
+
+a. Use `stan_glm()` to simulate the Normal regression posterior model. Do so with 5 chains run for 8000 iterations each. HINT: You can either do this from scratch or `update()` your prior simulation from Exercise 9.9 using `prior_PD = FALSE`.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+```{r}
+#| eval: false
+# Simulate posterior model
+sglm_humidity_post <- update(sglm_humidity, prior_PD = FALSE)
+```
+
+
+```{r}
+#| eval: false
+saveRDS(sglm_humidity_post, file = here("models","ch9","sglm_humidity_post.rds"))
+```
+
+```{r}
+#| eval: true
+sglm_humidity_post <- readRDS(here("models","ch9","sglm_humidity_post.rds"))
+```
+
+```{r}
+head(sglm_humidity_post)
+```
+
+
+:::
+
+b. Perform and discuss some MCMC diagnostics to determine whether or not we can “trust” these simulation results.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+Rhat is very near 1 (and not over 1.01), and is very nearly 1 indicating nearly independent draws.
+
+```{r}
+# Effective sample size ratio and Rhat
+rhat(sglm_humidity_post)
+neff_ratio(sglm_humidity_post)
+```
+
+
+Density and trace plots also look good.
+
+```{r}
+
+# Density plots of parallel chains
+mcmc_dens_overlay(sglm_humidity_post) /
+  
+# Trace plots of parallel chains
+mcmc_trace(sglm_humidity_post, size = 0.1)
+```
+
+
+:::
+
+c. Plot 100 posterior model lines for the relationship between ridership and humidity. Compare and contrast these to the prior model lines from Exercise 9.9.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+@fig-post_model_lines shows more certainty in (a) the intercept and (b) the effect of humidity, as all 100 lines show a negative effect and the spread of the lines is tighter compared to @fig-prior_model_lines.
+
+```{r}
+#| label: fig-post_model_lines
+#| fig-asp: .5
+#| fig-cap: 100 prior posterior model lines. Red lines indicate negative slopes, green lines (of which there are none) indicate positive slopes.
+#| code-fold: true
+# 100 simulated model lines
+bikes %>%
+  add_fitted_draws(sglm_humidity_post, n = 50) %>%
+  group_by(.draw) %>%
+  mutate(
+    slope = coef(lm(.value ~ humidity))[2],
+    slope_sign = if_else(slope > 0, "positive", "negative")
+  ) %>%
+  ggplot(aes(x = humidity, y = rides)) +
+    geom_line(aes(y = .value, group = .draw, colour = slope_sign), alpha = 0.15) + 
+    geom_point(data = bikes, size = 0.05) +
+  theme_minimal()
+```
+
+:::
 
 ### Exercise 9.12 (How humid is too humid: posterior interpretation) 
 
 Finally, let’s dig deeper into our posterior understanding of the relationship between ridership and humidity.
-Provide a tidy() summary of your posterior model, including 95% credible intervals.
-Interpret the posterior median value of the  
-σ
-  parameter.
-Interpret the 95% posterior credible interval for the humidity coefficient,  
-β
-1
- .
-Do we have ample posterior evidence that there’s a negative association between ridership and humidity? Explain.
+
+a. Provide a `tidy()` summary of your posterior model, including 95% credible intervals.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+```{r}
+# Posterior summary statistics
+tidy(sglm_humidity_post, effects = c("fixed", "aux"),
+     conf.int = TRUE, conf.level = 0.95)
+```
+
+:::
+
+b. Interpret the posterior median value of the $\sigma$ parameter.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+Roughly 95% of a days' ridership are roughly +/-`r 1574*2` the predicted mean (i.e., mean ridership = 4020, 95% CrI [872, 7168]).
+:::
+
+c. Interpret the 95% posterior credible interval for the humidity coefficient, $\beta_1$.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+Because our 95% CrI doesn't include 0, we have strong evidence of a negative relationship.
+
+Interpretation:
+
+> The posterior median effect of humidity is -8.5, with a 95% credible interval of [-15.2, -1.82]. Holding all else constant, a one-unit (percentage point) increase in humidity is associated with a decrease of ridership of rougly 2 to 15 riders (per humidity percentage point).
+:::
+
+d. Do we have ample posterior evidence that there’s a negative association between ridership and humidity? Explain.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+Yes, because the the posterior median value is negative *and* 0 is excluded from the 95% credible interval.
+:::
 
 ### Exercise 9.13 (How humid is too humid: prediction) 
 

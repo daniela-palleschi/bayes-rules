@@ -36,6 +36,8 @@ format:
   html:
     toc: true
     number-sections: true
+    toc-depth: 3
+    toc-expand: true
     include-after-body: custom.html
     include-in-header: mathjax.html
     code-tools: true

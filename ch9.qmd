@@ -292,10 +292,10 @@ Mark each statement about posterior regression simulation as True or False.
 a. MCMC provides the exact posterior model of our regression parameters ($\beta_0, \beta_1, \sigma$).
 b. MCMC allows us to avoid complicated mathematical derivations.
 
-:::{.callout-caution collapse="true"}
+:::{.callout-tip collapse="true"}
 #### Our answers
-a.
-b.
+a. False, it provides an approximation based on samples drawn from the posterior distribution.
+b. True
 :::
 
 ### Exercise 9.8 (Posterior simulation) 

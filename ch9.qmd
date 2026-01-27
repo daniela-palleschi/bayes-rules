@@ -202,7 +202,7 @@ Use mathematical notation to specify an appropriate structure for the model of d
 
 :::{.callout-tip collapse="true"}
 #### Our answer
-$Y_i∣μ,σ∼N(μ, σ_2)$
+$Y_i∣μ,σ∼N(μ, σ^2)$
 
 This is the *Normal data model*, Which states that $Y_i$ (value of $Y$ for person $_i$), given some values for mean ($\mu$) and standard deviation ($\sigma$) is normally distributed with some values for mean ($\mu$) and variance ($sigma^2$).
 :::
@@ -310,72 +310,18 @@ d.
 ### Exercise 9.8 (Posterior simulation) 
 
 For each situation, specify the appropriate stan_glm() syntax for simulating the Normal regression model using 4 chains, each of length 10000. (You won’t actually run any code.)
-X
-  = age;  
-Y
-  = height; dataset name: bunnies
-Clicks
-i
-|
-β
-0
-,
-β
-1
-,
-σ
-∼
-N
-(
-μ
-i
-,
-σ
-2
-)
- with 
-μ
-i
-=
-β
-0
-+
-β
-1
-Snaps
-i
- ; dataset name: songs.
-Happiness
-i
-|
-β
-0
-,
-β
-1
-,
-σ
-∼
-N
-(
-μ
-i
-,
-σ
-2
-)
- with 
-μ
-i
-=
-β
-0
-+
-β
-1
-Age
-i
- ; dataset name: dogs.
+
+a. $X$ = `age`; $Y$ = `height`; dataset name: `bunnies`
+b. $\text{Clicks}_i | \beta_0, \beta_1, \sigma \sim N\left(\mu_i, \sigma^2\right) \;\; \text{ with } \;\; \mu_i = \beta_0 + \beta_1\text{Snaps}_i$; dataset name: `songs`
+c. $\text{Happiness}_i | \beta_0, \beta_1, \sigma \sim N\left(\mu_i, \sigma^2\right) \;\; \text{ with } \;\; \mu_i = \beta_0 + \beta_1\text{Age}_i$; dataset name: `dogs`
+
+:::{.callout-caution collapse="true"}
+#### Our answers
+a.
+b.
+c.
+d.
+:::
 
 ## 9.10.2 Applied exercises
 
@@ -534,11 +480,10 @@ d) Describe our overall prior understanding of the relationship between ridershi
 
 ### Exercise 9.10 (How humid is too humid: data) 
 With the priors in place, let’s examine the data.
+
 Plot and discuss the observed relationship between ridership and humidity in the bikes data.
 
 Does simple Normal regression seem to be a reasonable approach to modeling this relationship? Explain.
-
-
 
 :::{.callout-tip collapse="true"}
 #### Our answer
@@ -558,35 +503,114 @@ ggplot(bikes, aes(x = humidity, y = rides)) +
 
 :::
 
-### Exercise 9.11 (How humid is too humid: posterior simulation) 
+### Exercise 9.11 (How humid is too humid: posterior simulation)
 
 We can now simulate our posterior model of the relationship between ridership and humidity, a balance between our prior understanding and the data.
-Use stan_glm() to simulate the Normal regression posterior model. Do so with 5 chains run for 8000 iterations each. HINT: You can either do this from scratch or update() your prior simulation from Exercise 9.9 using prior_PD = FALSE.
-Perform and discuss some MCMC diagnostics to determine whether or not we can “trust” these simulation results.
-Plot 100 posterior model lines for the relationship between ridership and humidity. Compare and contrast these to the prior model lines from Exercise 9.9.
+
+a. Use `stan_glm()` to simulate the Normal regression posterior model. Do so with 5 chains run for 8000 iterations each. HINT: You can either do this from scratch or update() your prior simulation from Exercise 9.9 using `prior_PD = FALSE`.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+```{r}
+#| eval: false
+# Perform a posterior simulation 
+sglm_humidity_post <- update(sglm_humidity, prior_PD = FALSE)
+```
+
+```{r}
+#| eval: false
+saveRDS(sglm_humidity_post, file = here("models","ch9","sglm_humidity_post.rds"))
+```
+
+```{r}
+#| eval: true
+sglm_humidity_post <- readRDS(here("models","ch9","sglm_humidity_post.rds"))
+```
+:::
+
+b. Perform and discuss some MCMC diagnostics to determine whether or not we can “trust” these simulation results.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+```{r}
+# Effective sample size ratio and Rhat
+neff_ratio(sglm_humidity_post)
+
+rhat(sglm_humidity_post)
+```
+
+Rhat looks good, all values are close to 1. Effect sample size ratio are all slightly above 1, except for sigma which is slightly below--is this problematic?
+
+
+```{r}
+#| label: fig-diagnostics
+#| fig-asp: .6
+#| fig-cap: Trace (A) and density (B) plots
+# Trace plots of parallel chains
+mcmc_trace(sglm_humidity_post, size = 0.1) /
+# Density plots of parallel chains
+mcmc_dens_overlay(sglm_humidity_post) +
+  plot_annotation(tag_levels = "A")
+```
+
+The plots look good too. The trace plots look like fuzzy caterpillars, and the density plots are relatively uniform.
+:::
+
+c. Plot 100 posterior model lines for the relationship between ridership and humidity. Compare and contrast these to the prior model lines from Exercise 9.9.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+```{r}
+#| label: fig-posterior
+#| fig-asp: .6
+#| fig-cap: 100 posterior model lines for ridership and humidity
+# 50 simulated model lines
+bikes %>%
+  add_fitted_draws(sglm_humidity_post, n = 100) %>%
+  ggplot(aes(x = humidity, y = rides)) +
+    geom_line(aes(y = .value, group = .draw), alpha = 0.15) + 
+    geom_point(data = bikes, size = 0.05)
+```
+
+We see much less variation in the $b_0$ values, but also less certainty about the effect size and direction. Some lines are negative, some are flat.
+:::
 
 ### Exercise 9.12 (How humid is too humid: posterior interpretation) 
 
 Finally, let’s dig deeper into our posterior understanding of the relationship between ridership and humidity.
-Provide a tidy() summary of your posterior model, including 95% credible intervals.
+Provide a `tidy()` summary of your posterior model, including 95% credible intervals.
 Interpret the posterior median value of the  
-σ
-  parameter.
-Interpret the 95% posterior credible interval for the humidity coefficient,  
-β
-1
- .
+$\sigma$ parameter.
+Interpret the 95% posterior credible interval for the humidity coefficient, $\beta_1$.
+
 Do we have ample posterior evidence that there’s a negative association between ridership and humidity? Explain.
+
+:::{.callout-tip collapse="true"}
+#### Our answer
+
+```{r}
+# Posterior summary statistics
+tidy(sglm_humidity_post, effects = c("fixed", "aux"),
+     conf.int = TRUE, conf.level = 0.80)
+```
+
+Yes, looks like we do have evidence of a negative relationship between ridership and humidity: the credible interval does not cross zero.
+:::
 
 ### Exercise 9.13 (How humid is too humid: prediction) 
 
 Tomorrow is supposed to be 90% humidity in Washington, D.C. What levels of ridership should we expect?
-Without using the posterior_predict() shortcut function, simulate two posterior models:
-the posterior model for the typical number of riders on 90% humidity days; and
-the posterior predictive model for the number of riders tomorrow.
-Construct, discuss, and compare density plot visualizations for the two separate posterior models in part a.
-Calculate and interpret an 80% posterior prediction interval for the number of riders tomorrow.
-Use posterior_predict() to confirm the results from your posterior predictive model of tomorrow’s ridership.
+
+a. Without using the `posterior_predict()` shortcut function, simulate two posterior models:
+
+- the posterior model for the typical number of riders on 90% humidity days; and
+- the posterior predictive model for the number of riders tomorrow.
+
+b. Construct, discuss, and compare density plot visualizations for the two separate posterior models in part a.
+c. Calculate and interpret an 80% posterior prediction interval for the number of riders tomorrow.
+d. Use `posterior_predict()` to confirm the results from your posterior predictive model of tomorrow’s ridership.
 
 ### Exercise 9.14 (On your own: Part I)
 

@@ -10,7 +10,7 @@ book:
     - intro.qmd
     - part: "Bayesian Regression & Classification"
       chapters:
-        - ch9.qmd
+        - chapters/ch9.qmd
     - summary.qmd
     - references.qmd
   navbar:
